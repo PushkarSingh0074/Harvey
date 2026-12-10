@@ -216,6 +216,8 @@ Cora is a separate assistant (its own Worker and app) that runs the **study plat
 - **Ask Cora** sends questions about the platform and interview practice straight to the sub-agent; Harvey can also ask Cora on your behalf mid-conversation.
 - A wrong key is refused and logged, and shows up in the Cora tab.
 
+**Try Cora:** [live demo](https://cora-demo.cora-worker.workers.dev), with an interview, a coach and a report card · [Cora's showcase](https://github.com/PushkarSingh0074/Cora)
+
 ---
 
 ## The offline engine
