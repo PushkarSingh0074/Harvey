@@ -1,128 +1,283 @@
 <div align="center">
 
-<img src="assets/hologram.gif" width="360" alt="Harvey's live hologram cycling through its states"/>
+<img src="assets/hologram-live.gif" width="320" alt="Harvey's hologram, live"/>
 
-# Harvey: Local-First Voice AI Agent for Windows
+# Harvey: a personal AI assistant for the cloud, the PC and the phone
 
-*The hologram above is Harvey's real desktop frontend, rendered by its own engine as it moves through sleeping, idle, listening, processing, speaking and interrupted.*
+**Talk to it, type to it, and let it run your day: answers, music, reminders, mail, your PC and your phone. One assistant across every device.**
+
+### [▶ Try the live demo](https://harvey-demo.cora-worker.workers.dev)
+
+*The real Harvey interface, in any browser on any PC or phone. 10 minutes and 50 requests per visit, with no sign-up.*
+
+![Cloudflare Workers](https://img.shields.io/badge/cloud-Cloudflare%20Workers-F38020?logo=cloudflare&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-React-3178C6?logo=typescript&logoColor=white)
+![Rust](https://img.shields.io/badge/PC%20app-Tauri%20%2F%20Rust-000000?logo=rust&logoColor=white)
+![Kotlin](https://img.shields.io/badge/phone-Android%20%2F%20Kotlin-7F52FF?logo=kotlin&logoColor=white)
+![Python](https://img.shields.io/badge/offline%20engine-Python-3776AB?logo=python&logoColor=white)
+![Cost](https://img.shields.io/badge/running%20cost-%E2%82%B90%20(free%20tiers)-brightgreen)
 
 </div>
 
-Harvey is a desktop voice assistant that runs on your own PC. Say "Harvey", speak a command, and he does it:
-
-- opens and closes apps
-- controls YouTube, Crunchyroll, VLC and local media
-- manages reminders and tasks
-- reads documents and the screen
-- answers questions
-
-In total he has **141 registered capabilities**.
-
-**Your voice never leaves the machine.** Wake word, voice activity detection, speech-to-text, speaker verification and text-to-speech all run locally.
-
-> **Note:** This is a showcase repository. The source code is private and **available for review on request**. Contact me at hks20071979@gmail.com or on [LinkedIn](https://www.linkedin.com/in/pushkar-singh-048458285/).
-
-![Python](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)
-![llama.cpp](https://img.shields.io/badge/llama.cpp-Qwen3--1.7B-black)
-![Tests](https://img.shields.io/badge/tests-3%2C700%2B%20pytest-brightgreen)
-![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11-0078D6?logo=windows&logoColor=white)
-![Privacy](https://img.shields.io/badge/voice-100%25%20on--device-orange)
+> **This is a showcase repository.** The source code is private and **available for review on request** (contact details at the end).
 
 ---
 
-## At a glance
+## Contents
 
-| | |
+- [What Harvey is](#what-harvey-is)
+- [See it working](#see-it-working)
+- [What it can do](#what-it-can-do)
+- [How it works](#how-it-works)
+- [The model router: fast, free and resilient](#the-model-router-fast-free-and-resilient)
+- [Voice](#voice)
+- [Security model](#security-model)
+- [Cora, Harvey's sub-agent](#cora-harveys-sub-agent)
+- [The offline engine](#the-offline-engine)
+- [The live demo: how it stays safe](#the-live-demo-how-it-stays-safe)
+- [Numbers](#numbers)
+- [Tech stack](#tech-stack)
+- [History](#history)
+
+---
+
+## What Harvey is
+
+Harvey is a personal assistant built as a system, not a chat window:
+
+- **A brain in the cloud.** It runs on Cloudflare's edge, is always on, and is the same Harvey from every device.
+- **A PC app.** A floating hologram, a dedicated talk key and native control of Windows.
+- **A phone app.** It reports the phone's condition and reads WhatsApp messages Harvey should know about.
+- **A browser app** (the Control Center) that works on any computer or phone.
+- **Cora**, a sub-agent that runs the study and interview side. Harvey supervises Cora and keeps it secure.
+- **An offline engine** that keeps voice working with no internet.
+
+Everything runs on **free tiers**: the cost of running Harvey is ₹0.
+
+<p align="center"><img src="assets/command-center.png" alt="Harvey's Command Center: hologram, approvals, devices and the daily brief"/></p>
+
+---
+
+## See it working
+
+**Ask, and it acts.** Live weather, a reminder that pops up when due, and a PC command, all in one conversation:
+
+<p align="center"><img src="assets/chat-demo.gif" alt="Asking Harvey for the weather, a reminder and a PC action"/></p>
+
+| Chat with live tools | Music in the built-in player |
 |---|---|
-| **Capabilities** | 141 registered tools and actions |
-| **Codebase** | 63,000+ lines of Python |
-| **Testing** | 3,700+ pytest tests, with no microphone, speakers or network needed |
-| **Privacy** | The whole voice pipeline runs locally, and the local LLM works offline |
-| **Safety** | Every action from voice, text or UI passes through the same security chain |
-| **Hardware** | Runs on CPU. An optional NVIDIA GPU with 4 GB of VRAM is enough to accelerate it |
+| <img src="assets/chat.png" alt="Chat"/> | <img src="assets/music.png" alt="Music player"/> |
+
+| Work: every project, checked live | Cora, supervised by Harvey |
+|---|---|
+| <img src="assets/work.png" alt="Work tab"/> | <img src="assets/cora.png" alt="Cora tab"/> |
+
+| Devices: PC, phone and browser | WhatsApp assistant |
+|---|---|
+| <img src="assets/devices.png" alt="Devices"/> | <img src="assets/whatsapp.png" alt="WhatsApp"/> |
+
+| Security | Settings and accessibility |
+|---|---|
+| <img src="assets/security.png" alt="Security"/> | <img src="assets/settings.png" alt="Settings"/> |
+
+**On the phone:** the same app, sized for one hand.
+
+<p align="center">
+  <img src="assets/phone-home.png" width="260" alt="Harvey on a phone: Command"/>
+  &nbsp;&nbsp;
+  <img src="assets/phone-chat.png" width="260" alt="Harvey on a phone: Chat"/>
+</p>
+
+<sub>Screenshots are from the public demo, so devices, mail, WhatsApp and Cora show sample data.</sub>
 
 ---
 
-## Architecture
+## What it can do
+
+| Area | What Harvey does |
+|---|---|
+| **Conversation** | Natural answers with memory of what matters to you, plus a daily brief (weather, mail, calendar, news) at a time you choose |
+| **Live information** | Weather and forecasts, news by topic, web search, Wikipedia, dictionary, currency conversion, and reading any web page |
+| **Music and video** | Finds and plays songs, videos and playlists in its own player; pause, resume and skip by voice |
+| **Your day** | Reminders, notes, study tracking and scheduled tasks ("every weekday at 9, brief me") |
+| **PC control** | 83 native actions and queries: apps, windows, tabs, volume, brightness, dark mode, Wi-Fi, files, downloads, clipboard, screenshots, accessibility tools, and starting or stopping local projects |
+| **Seeing the PC** | Reads and describes the screen, summarises the open document or PDF, and answers questions about selected text |
+| **Phone** | Battery, network and the app in front; WhatsApp messages from chats you choose (listen, reply or ignore, per chat) |
+| **Google** | Gmail summaries, reading, reply drafts (sending needs your approval) and Google Calendar |
+| **Work** | Live up/down checks of every deployed project, and one-click start, stop or open for local copies |
+| **Cora** | Ask Cora about the study platform and interview practice, and watch Cora's health and security |
+| **Telegram** | The same Harvey through a private bot, including voice notes |
+
+---
+
+## How it works
 
 ```mermaid
 flowchart LR
-    M[Microphone] --> W[Wake word<br/>openWakeWord]
-    W --> V[VAD<br/>Silero]
-    V --> S[STT<br/>Parakeet TDT · Whisper fallback]
-    S --> N[Normaliser +<br/>command recovery]
-    N --> R[Reasoner / planner]
-    R --> C[Capability resolver]
-    C --> SA[Security authority]
-    SA --> CP[Confirmation policy]
-    CP --> EG[Execution guard]
-    EG --> T[Tool registry<br/>141 capabilities]
-    T --> TTS[Kokoro TTS<br/>with barge-in]
-    TTS --> SP[Speakers]
-    R -.->|open-ended questions| B[Brain<br/>local Qwen3-1.7B on llama.cpp<br/>optional online fallback]
+    subgraph Devices
+        PC[PC app<br/>Tauri / Rust<br/>hologram, talk key,<br/>83 native actions]
+        PH[Phone app<br/>Android / Kotlin<br/>status, WhatsApp]
+        WB[Control Center<br/>React, any browser]
+        TG[Telegram bot]
+    end
+    subgraph Cloud["Cloudflare edge (free tier)"]
+        W[Worker<br/>API, sign-in, approvals]
+        DO[Durable Object 'Brain'<br/>agent loop, live device links<br/>hibernating WebSockets]
+        D1[(D1<br/>sealed messages,<br/>memories, tasks, audit)]
+        KV[(KV<br/>settings)]
+        CR[Cron, every minute<br/>reminders, briefs, automations]
+        RT[Model router]
+    end
+    subgraph Models["Free model providers"]
+        G[Groq ×3]
+        GM[Gemini ×5]
+        OR[OpenRouter]
+        WA[Workers AI]
+    end
+    CO[Cora<br/>sub-agent Worker]
+
+    PC <-- WebSocket --> DO
+    PH <-- WebSocket --> DO
+    WB --> W
+    TG --> W
+    W --> DO
+    DO --> D1
+    W --> KV
+    CR --> DO
+    DO --> RT
+    RT --> G & GM & OR & WA
+    DO -- service binding,<br/>shared secret --> CO
 ```
 
-**No path can reach a tool without passing the capability resolver, the confirmation policy and the execution guard.** The LLM is a conversational brain, not an unchecked executor.
+**A request's path:**
+
+1. **Shortcuts.** Simple things ("what time is it") are answered by code in about a second, with no model call.
+2. **Classification.** The request is sorted into a lane: fast, main, private or deep.
+3. **Picking tools.** Harvey sends the model only the tools this request needs. A small core set is always offered; the PC, work, web, Google and media groups are added by what the request mentions. Smaller prompts mean faster answers and fewer rate limits.
+4. **The agent loop.** The model calls tools, Harvey runs them and returns the results, for up to a few steps, and the answer streams back word by word.
+5. **Device actions.** These travel to the PC or phone over their live link and wait for the device to confirm "done". Harvey never claims an action happened unless the device reports it did.
 
 ---
 
-## The hologram frontend
+## The model router: fast, free and resilient
 
-Harvey's desktop UI is a live hologram that shows exactly what the agent is doing. It is rendered in pure Pillow with cached, pre-rendered layers, which brought it down from about 30 ms of CPU per frame to a few primitives per frame.
+Harvey uses **only free model tiers**, from several providers and several accounts. The router makes that dependable:
 
-<img src="assets/hologram-states.png" alt="Hologram states: sleeping, idle, listening, processing, speaking, interrupted"/>
+- **Lanes:** different kinds of work start on different accounts, so they don't use up the same limit.
+- **Health scores:** each model's speed, recent failures and quota use decide which is tried first.
+- **Cooldowns:** a rate limit puts that model on cooldown for exactly as long as the provider says to wait.
+- **Fallback:** when every privacy-safe provider is busy, Harvey still answers simple questions without your private context, rather than failing.
+- **Thought signatures** for Gemini's tool calls are kept and sent back.
+- **Private lane:** requests carrying memories or chat history only go to providers that don't train on prompts.
+
+Typical times on the live system: simple questions in **1–4 s**, the time in about **1 s**, and speech recognition in **about 0.5 s** for a 4-second sentence.
 
 ---
 
-## Measured results
+## Voice
 
-These are from Harvey's own benchmark suite.
+| | Online | Offline engine |
+|---|---|---|
+| **Talk key** | Insert on the PC (hold to talk, tap for hands-free), or the mic button anywhere | Wake word "Harvey" and the same Insert key |
+| **Speech to text** | Whisper large-v3 on Groq, about 0.5 s | Parakeet TDT 0.6B on-device, with a Whisper fallback |
+| **Voice** | A neural British voice ("Ryan") | Kokoro neural TTS on-device |
+| **Barge-in** | Speak or press Esc to cut Harvey off | Say "Harvey" mid-sentence, 0.1 ms median stop |
+| **While talking** | Other apps' audio is lowered or paused, then restored | Same |
 
-**Command recovery.** Speech recognition often mishears commands, for example "Harvey *valium fifty*" or "*crunchy road*". A normaliser and command-recovery layer took the regression corpus from **84% to 100%** of commands handled correctly, while the corpus grew from 153 to 354 cases.
+Harvey has explicit states: idle, listening, thinking, speaking, interrupted, sleeping, recovering and offline. The hologram shows every one of them, on the PC as a floating ring and in the app as the centrepiece.
 
-<img src="assets/command-accuracy.png" alt="Command accuracy before and after command recovery"/>
-
-**Barge-in and responsiveness.** Saying "Harvey" while he is talking stops speech in **0.1 ms** (median), and a command is fully handled in **about 60 ms** (median) after recognition.
-
-<img src="assets/latency.png" alt="Barge-in and response latency"/>
+<p align="center"><img src="assets/hologram-states.png" alt="Hologram states"/></p>
 
 ---
 
 ## Security model
 
-| Level | Examples | Behaviour |
-|---|---|---|
-| **SAFE / LOW** | open an app, play media, check the time | Runs directly |
-| **HIGH** | close apps, delete files, send messages or e-mail | Needs explicit confirmation, plus your **verified voice** when speaker verification is enrolled |
-| **IRREVERSIBLE** | destructive actions | Always blocked |
+Harvey can act on a real PC, read mail and see WhatsApp, so security is designed in, not added on:
 
-The learning system only adjusts routing data. It never changes code, permissions or the security chain.
+- **One owner.** Sign-in is with Google for a single allowed account, plus **TOTP device trust**: a new device needs a one-time code before it can do anything.
+- **Device pairing.** The phone and PC pair with short-lived codes. Each device holds its own token, kept encrypted on Android in the system keystore.
+- **Risk levels per tool**, decided by code, never by the model:
+  - *read* runs directly;
+  - *draft* prepares but doesn't send;
+  - *public* actions (sending mail or messages, risky PC actions) always raise an **approval card** you must tap.
+- **The untrusted-content rule.** Once a turn has read outside text (a web page, an email, the screen), calls, messages and raw links are refused for the rest of that turn. A web page can't instruct Harvey to send something.
+- **Sealed data.** Chat history, chat names and messages are encrypted at rest. WhatsApp chats are looked up by a keyed hash, so the database never holds a readable name.
+- **Least privilege between devices.** A phone can only ask the PC for safe things; risky PC actions only come from the owner's own approved devices.
+- **Audit log** of every turn and tool call, with time, outcome and duration.
 
 ---
 
-## Engineering highlights
+## Cora, Harvey's sub-agent
 
-- **On-device voice pipeline.** openWakeWord, then Silero VAD, then Parakeet TDT 0.6B speech-to-text (with a faster-whisper fallback), then Kokoro neural TTS. You can interrupt Harvey mid-sentence by saying "Harvey stop".
-- **Speaker verification.** Neural voice embeddings (CAM++) make sure only the owner can run HIGH-security voice commands. The voiceprint never leaves the PC.
-- **Offline-first.** A background connectivity monitor tracks ONLINE, DEGRADED and OFFLINE. When offline:
-  - the brain switches to the local Qwen3 model
-  - weather and definitions answer from cache
-  - every voice feature keeps working
-- **Model residency management.** RAM and VRAM budgets decide which models stay loaded, with CPU (ONNX) and GPU (PyTorch) voice backends.
-- **Integrations.**
-  - Playwright browser automation
-  - Gmail and Telegram, set up with your own credentials and stored locally
-  - Florence-2 for reading the screen
-  - MiniLM embeddings for memory and semantic matching
-  - SQLite-backed memory
-- **Desktop UI.** An animated hologram and a Control Center, with global hotkeys (Ctrl+Shift+V to wake, Ctrl+Shift+X to stop everything).
-- **Custom wake word.** Includes a training pipeline for a personal "Harvey" wake-word model.
+Cora is a separate assistant (its own Worker and app) that runs the **study platform and interview practice** side, and is the assistant on phones. Harvey is Cora's **manager and security officer**:
+
+- Harvey reaches Cora over a **private service binding** with a shared secret, never across the public internet.
+- The **Cora tab** shows Cora's health (site, requests, failures, builds and devices), its **refused access attempts** and its activity timeline.
+- **Ask Cora** sends questions about the platform and interview practice straight to the sub-agent; Harvey can also ask Cora on your behalf mid-conversation.
+- A wrong key is refused and logged, and shows up in the Cora tab.
+
+---
+
+## The offline engine
+
+The original Harvey was a fully local Python assistant. It lives on as Harvey's **offline engine**: one switch in the PC app starts it in the background, with no second window, and the Insert key then talks to it.
+
+- On-device pipeline: openWakeWord, Silero VAD, Parakeet TDT, Kokoro TTS and CAM++ speaker verification.
+- A local Qwen3-1.7B (llama.cpp) brain when there's no internet.
+- **Command recovery:** a normaliser and recovery layer took a regression corpus of misheard commands from **84% to 100%** handled correctly, while the corpus grew from 153 to 354 cases.
+
+<p align="center">
+  <img src="assets/command-accuracy.png" width="48%" alt="Command accuracy before and after command recovery"/>
+  <img src="assets/latency.png" width="48%" alt="Barge-in and response latency"/>
+</p>
+
+---
+
+## The live demo: how it stays safe
+
+The [demo](https://harvey-demo.cora-worker.workers.dev) is the **same app**, built in demo mode and served by a small separate Worker:
+
+- **The real thing where possible:** chat, voice in and out, weather, news, search, Wikipedia, currency, music, opening sites and the Work tab.
+- **Sample data where a stranger mustn't reach the owner's things:** a virtual PC and phone, mail, calendar, WhatsApp, Cora and security. Each answer says so.
+- **Isolation:**
+  - Your chat, notes and reminders stay **in your browser**.
+  - The demo API can't read Harvey's own data.
+  - Visitors' addresses are kept only as a salted daily hash.
+- **Limits:**
+  - 10 minutes and 50 requests a session, and 3 sessions a day per visitor.
+  - A daily cap for all visitors.
+  - A separate share of the voice service.
+
+---
+
+## Numbers
+
+| | |
+|---|---|
+| **Tools** | 45 agent tools and 83 native PC actions and queries |
+| **Devices** | PC (Windows), Android phone, any browser and Telegram |
+| **Models** | 4 free providers and 10 accounts, with health-scored routing |
+| **Cloud tests** | 313 automated tests (Vitest) on the Worker |
+| **Offline engine tests** | 3,700+ pytest tests |
+| **Updates** | The PC and phone apps build in CI and update themselves from Harvey's own site |
+| **Running cost** | ₹0 (free tiers only) |
 
 ---
 
 ## Tech stack
 
-`Python` · `llama.cpp` · `Qwen3-1.7B` · `Parakeet TDT` · `faster-whisper` · `Kokoro TTS` · `Silero VAD` · `openWakeWord` · `CAM++ speaker verification` · `Florence-2` · `MiniLM` · `ONNX Runtime` · `PyTorch` · `Playwright` · `SQLite` · `pytest`
+**Cloud:** `Cloudflare Workers` · `Durable Objects` · `D1` · `KV` · `Workers AI` · `TypeScript` · `Vitest`
+**Apps:** `React` · `Vite` · `Tauri 2 (Rust)` · `Android (Kotlin, OkHttp, Keystore)`
+**Models:** `Groq (gpt-oss, Whisper large-v3)` · `Google Gemini` · `OpenRouter` · `Llama 3.3 on Workers AI`
+**Offline engine:** `Python` · `llama.cpp + Qwen3-1.7B` · `Parakeet TDT` · `Kokoro TTS` · `Silero VAD` · `openWakeWord` · `CAM++` · `ONNX Runtime`
+**Delivery:** `GitHub Actions` (PC and phone builds) · self-hosted update channel
+
+---
+
+## History
+
+- **v1 (2026):** a local-first Python voice assistant for Windows, with 141 capabilities, an on-device voice pipeline and a Pillow-rendered hologram.
+- **v2 (Dec 2026):** rebuilt cloud-first, so one Harvey works across the PC, the phone and the browser. It added the model router, device links, approvals, sealed data, Cora as a supervised sub-agent and the public demo. v1 became the offline engine.
 
 ---
 
