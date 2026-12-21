@@ -50,7 +50,7 @@ Harvey is a personal assistant built as a system, not a chat window:
 - **A phone app.** It reports the phone's condition and reads WhatsApp messages Harvey should know about.
 - **A browser app** (the Control Center) that works on any computer or phone.
 - **Cora**, a sub-agent that runs the study and interview side. Harvey supervises Cora and keeps it secure.
-- **An offline engine** that keeps voice working with no internet.
+- **An Offline switch** on the PC that moves Harvey to a fully local engine (brain, voice and listening on the PC) and syncs memories, reminders and chat back when it's switched off.
 
 Everything runs on **free tiers**: the cost of running Harvey is ₹0.
 
@@ -68,9 +68,13 @@ Everything runs on **free tiers**: the cost of running Harvey is ₹0.
 |---|---|
 | <img src="assets/chat.png" alt="Chat"/> | <img src="assets/music.png" alt="Music player"/> |
 
-| Work: every project, checked live | Cora, supervised by Harvey |
+| Work: website health for any site | Cora, supervised by Harvey |
 |---|---|
 | <img src="assets/work.png" alt="Work tab"/> | <img src="assets/cora.png" alt="Cora tab"/> |
+
+| Exams: forms, dates and fees | Skills |
+|---|---|
+| <img src="assets/exams.png" alt="Exams tab"/> | <img src="assets/skills.png" alt="Skills"/> |
 
 | Devices: PC, phone and browser | WhatsApp assistant |
 |---|---|
@@ -98,12 +102,13 @@ Everything runs on **free tiers**: the cost of running Harvey is ₹0.
 |---|---|
 | **Conversation** | Natural answers with memory of what matters to you, plus a daily brief (weather, mail, calendar, news) at a time you choose |
 | **Live information** | Weather and forecasts, news by topic, web search, Wikipedia, dictionary, currency conversion, and reading any web page |
-| **Music and video** | Finds and plays songs, videos and playlists in its own player; pause, resume and skip by voice |
+| **Music and video** | Plays at once from favourites shared with Cora, then a playlist; finds songs and videos; pause, resume and skip by voice; the hologram switches to a gold-and-rose music state |
 | **Your day** | Reminders, notes, study tracking and scheduled tasks ("every weekday at 9, brief me") |
 | **PC control** | 83 native actions and queries: apps, windows, tabs, volume, brightness, dark mode, Wi-Fi, files, downloads, clipboard, screenshots, accessibility tools, and starting or stopping local projects |
 | **Seeing the PC** | Reads and describes the screen, summarises the open document or PDF, and answers questions about selected text |
 | **Phone** | Battery, network and the app in front; WhatsApp messages from chats you choose (listen, reply or ignore, per chat) |
 | **Google** | Gmail summaries, reading, reply drafts (sending needs your approval) and Google Calendar |
+| **Exams** | One box per exam with form dates, exam dates and fees, checked daily from official pages; reminders only for exams you've applied to |
 | **Work** | Live up/down checks of every deployed project, and one-click start, stop or open for local copies |
 | **Cora** | Ask Cora about the study platform and interview practice, and watch Cora's health and security |
 | **Telegram** | The same Harvey through a private bot, including voice notes |
@@ -179,12 +184,12 @@ Typical times on the live system: simple questions in **1–4 s**, the time in a
 | | Online | Offline engine |
 |---|---|---|
 | **Talk key** | Insert on the PC (hold to talk, tap for hands-free), or the mic button anywhere | Wake word "Harvey" and the same Insert key |
-| **Speech to text** | Whisper large-v3 on Groq, about 0.5 s | Parakeet TDT 0.6B on-device, with a Whisper fallback |
+| **Speech to text** | Whisper large-v3 on Groq, about 0.5 s | Parakeet TDT 0.6B on-device, with Whisper Base as a second opinion |
 | **Voice** | A neural British voice ("Ryan") | Kokoro neural TTS on-device |
 | **Barge-in** | Speak or press Esc to cut Harvey off | Say "Harvey" mid-sentence, 0.1 ms median stop |
 | **While talking** | Other apps' audio is lowered or paused, then restored | Same |
 
-Harvey has explicit states: idle, listening, thinking, speaking, interrupted, sleeping, recovering and offline. The hologram shows every one of them, on the PC as a floating ring and in the app as the centrepiece.
+Harvey has explicit states: idle, listening, thinking, speaking, interrupted, sleeping, recovering, offline and music. The hologram shows every one of them, on the PC as a floating ring and in the app as the centrepiece.
 
 <p align="center"><img src="assets/hologram-states.png" alt="Hologram states"/></p>
 
@@ -222,10 +227,10 @@ Cora is a separate assistant (its own Worker and app) that runs the **study plat
 
 ## The offline engine
 
-The original Harvey was a fully local Python assistant. It lives on as Harvey's **offline engine**: one switch in the PC app starts it in the background, with no second window, and the Insert key then talks to it.
+The original Harvey was a fully local Python assistant. It lives on as Harvey's **offline engine**: the PC app's Offline switch starts it in the background, with no second window, and the Insert key then talks to it. Offline means fully offline (no online model, voice or web lookups), and memories, reminders and chat sync with the cloud both ways.
 
 - On-device pipeline: openWakeWord, Silero VAD, Parakeet TDT, Kokoro TTS and CAM++ speaker verification.
-- A local Qwen3-1.7B (llama.cpp) brain when there's no internet.
+- A light local Qwen3-0.6B brain (llama.cpp), loaded only when needed, freed after 2 idle minutes, and never loaded when the PC is short of memory.
 - **Command recovery:** a normaliser and recovery layer took a regression corpus of misheard commands from **84% to 100%** handled correctly, while the corpus grew from 153 to 354 cases.
 
 <p align="center">
@@ -239,7 +244,7 @@ The original Harvey was a fully local Python assistant. It lives on as Harvey's 
 
 The [demo](https://harvey-demo.cora-worker.workers.dev) is the **same app**, built in demo mode and served by a small separate Worker:
 
-- **The real thing where possible:** chat, voice in and out, weather, news, search, Wikipedia, currency, music, opening sites and the Work tab.
+- **Every tab, for anyone:** chat, voice in and out, weather, news, search, Wikipedia, currency and music are real; the Work tab checks **any public website** for real (up or down, response time) with a 24-hour chart; Exams, Music, WhatsApp and Cora show neutral sample data.
 - **Sample data where a stranger mustn't reach the owner's things:** a virtual PC and phone, mail, calendar, WhatsApp, Cora and security. Each answer says so.
 - **Isolation:**
   - Your chat, notes and reminders stay **in your browser**.
@@ -259,7 +264,7 @@ The [demo](https://harvey-demo.cora-worker.workers.dev) is the **same app**, bui
 | **Tools** | 45 agent tools and 83 native PC actions and queries |
 | **Devices** | PC (Windows), Android phone, any browser and Telegram |
 | **Models** | 4 free providers and 10 accounts, with health-scored routing |
-| **Cloud tests** | 313 automated tests (Vitest) on the Worker |
+| **Cloud tests** | 342 automated tests (Vitest) on the Worker |
 | **Offline engine tests** | 3,700+ pytest tests |
 | **Updates** | The PC and phone apps build in CI and update themselves from Harvey's own site |
 | **Running cost** | ₹0 (free tiers only) |
@@ -271,7 +276,7 @@ The [demo](https://harvey-demo.cora-worker.workers.dev) is the **same app**, bui
 **Cloud:** `Cloudflare Workers` · `Durable Objects` · `D1` · `KV` · `Workers AI` · `TypeScript` · `Vitest`
 **Apps:** `React` · `Vite` · `Tauri 2 (Rust)` · `Android (Kotlin, OkHttp, Keystore)`
 **Models:** `Groq (gpt-oss, Whisper large-v3)` · `Google Gemini` · `OpenRouter` · `Llama 3.3 on Workers AI`
-**Offline engine:** `Python` · `llama.cpp + Qwen3-1.7B` · `Parakeet TDT` · `Kokoro TTS` · `Silero VAD` · `openWakeWord` · `CAM++` · `ONNX Runtime`
+**Offline engine:** `Python` · `llama.cpp + Qwen3-0.6B` · `Parakeet TDT` · `Kokoro TTS` · `Silero VAD` · `openWakeWord` · `CAM++` · `ONNX Runtime`
 **Delivery:** `GitHub Actions` (PC and phone builds) · self-hosted update channel
 
 ---
