@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/hologram-live.gif" width="320" alt="Harvey's hologram, live"/>
+<img src="assets/hologram-live.gif" width="320" alt="Harvey's hologram cycling through its states: idle, listening, thinking, speaking, interrupted, music and sleeping"/>
 
 # Harvey: a personal AI assistant for the cloud, the PC and the phone
 
