@@ -134,8 +134,8 @@ flowchart LR
         RT[Model router]
     end
     subgraph Models["Free model providers"]
-        G[Groq ×3]
-        GM[Gemini ×5]
+        G[Groq<br/>one account]
+        GM[Gemini<br/>one key]
         OR[OpenRouter]
         WA[Workers AI]
     end
@@ -151,12 +151,13 @@ flowchart LR
     CR --> DO
     DO --> RT
     RT --> G & GM & OR & WA
+    RT -. free limit reached:<br/>switch to offline .-> PC
     DO -- service binding,<br/>shared secret --> CO
 ```
 
 **A request's path:**
 
-1. **Shortcuts.** Simple things ("what time is it") are answered by code in about a second, with no model call.
+1. **Shortcuts.** Simple things ("what time is it", "thanks", "hello") are answered by code in about a second, with no model call. Common one-tool requests ("my reminders", "the weather", "today's news") run the tool straight away and need one small model call instead of two.
 2. **Classification.** The request is sorted into a lane: fast, main, private or deep.
 3. **Picking tools.** Harvey sends the model only the tools this request needs. A small core set is always offered; the PC, work, web, Google and media groups are added by what the request mentions. Smaller prompts mean faster answers and fewer rate limits.
 4. **The agent loop.** The model calls tools, Harvey runs them and returns the results, for up to a few steps, and the answer streams back word by word.
@@ -166,14 +167,16 @@ flowchart LR
 
 ## The model router: fast, free and resilient
 
-Harvey uses **only free model tiers**, from several providers and several accounts. The router makes that dependable:
+Harvey uses **only free model tiers**, with **one account per provider**: the fallback is a different provider, never a second account of the same one (that would break the providers' terms). The router makes that dependable:
 
-- **Lanes:** different kinds of work start on different accounts, so they don't use up the same limit.
+- **Lanes:** each kind of work has its own order of providers.
 - **Health scores:** each model's speed, recent failures and quota use decide which is tried first.
 - **Cooldowns:** a rate limit puts that model on cooldown for exactly as long as the provider says to wait.
 - **Fallback:** when every privacy-safe provider is busy, Harvey still answers simple questions without your private context, rather than failing.
 - **Thought signatures** for Gemini's tool calls are kept and sent back.
 - **Private lane:** requests carrying memories or chat history only go to providers that don't train on prompts.
+- **Saving the free allowance:** shortcuts with no model call, cached results (a forwarded message is sorted once, a shared link described once), shorter prompts (old messages and long tool results are trimmed), and a queue for background work: notes on busy WhatsApp chats are written once the chat goes quiet, one call per burst, and background jobs stop at 60% of a provider's daily allowance so the rest is kept for the owner.
+- **Free limit reached:** when every provider is out for the day, Harvey says so plainly, and the PC app switches to the offline engine.
 
 Typical times on the live system: simple questions in **1–4 s**, the time in about **1 s**, and speech recognition in **about 0.5 s** for a 4-second sentence.
 
@@ -263,8 +266,8 @@ The [demo](https://harvey-demo.cora-worker.workers.dev) is the **same app**, bui
 |---|---|
 | **Tools** | 45 agent tools and 83 native PC actions and queries |
 | **Devices** | PC (Windows), Android phone, any browser and Telegram |
-| **Models** | 4 free providers and 10 accounts, with health-scored routing |
-| **Cloud tests** | 342 automated tests (Vitest) on the Worker |
+| **Models** | 4 free providers, one account each, with health-scored routing |
+| **Cloud tests** | 365 automated tests (Vitest) on the Worker |
 | **Offline engine tests** | 3,700+ pytest tests |
 | **Updates** | The PC and phone apps build in CI and update themselves from Harvey's own site |
 | **Running cost** | ₹0 (free tiers only) |
