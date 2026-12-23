@@ -35,6 +35,8 @@
 - [Cora, Harvey's sub-agent](#cora-harveys-sub-agent)
 - [The offline engine](#the-offline-engine)
 - [The live demo: how it stays safe](#the-live-demo-how-it-stays-safe)
+- [Test results](#test-results)
+- [Known limits](#known-limits)
 - [Numbers](#numbers)
 - [Tech stack](#tech-stack)
 - [History](#history)
@@ -130,14 +132,16 @@ flowchart LR
         DO[Durable Object 'Brain'<br/>agent loop, live device links<br/>hibernating WebSockets]
         D1[(D1<br/>sealed messages,<br/>memories, tasks, audit)]
         KV[(KV<br/>settings)]
-        CR[Cron, every minute<br/>reminders, briefs, automations]
+        CR[Cron, every minute<br/>reminders, briefs, automations,<br/>weekly encrypted backup]
         RT[Model router]
     end
-    subgraph Models["Free model providers"]
+    subgraph Private["Private data allowed<br/>(no training on prompts)"]
         G[Groq<br/>one account]
-        GM[Gemini<br/>one key]
-        OR[OpenRouter]
         WA[Workers AI]
+    end
+    subgraph Public["Bare question only"]
+        GM[Gemini<br/>one key]
+        OR[OpenRouter<br/>one account]
     end
     CO[Cora<br/>sub-agent Worker]
 
@@ -150,9 +154,10 @@ flowchart LR
     W --> KV
     CR --> DO
     DO --> RT
-    RT --> G & GM & OR & WA
+    RT -- memories, chats, mail,<br/>WhatsApp, notes --> G & WA
+    RT -- question alone --> GM & OR
     RT -. free limit reached:<br/>switch to offline .-> PC
-    DO -- service binding,<br/>shared secret --> CO
+    DO -- private entrance<br/>(named entrypoint, shared secret,<br/>no public URL) --> CO
 ```
 
 **A request's path:**
@@ -172,13 +177,13 @@ Harvey uses **only free model tiers**, with **one account per provider**: the fa
 - **Lanes:** each kind of work has its own order of providers.
 - **Health scores:** each model's speed, recent failures and quota use decide which is tried first.
 - **Cooldowns:** a rate limit puts that model on cooldown for exactly as long as the provider says to wait.
-- **Fallback:** when every privacy-safe provider is busy, Harvey still answers simple questions without your private context, rather than failing.
+- **Who sees private data:** anything carrying memories, chat history, notes, mail, calendar or WhatsApp text, or the result of a private tool, goes only to **Groq and Workers AI**, whose terms say they don't train on customer prompts. **Gemini's free tier and OpenRouter's free models may use prompts**, so they only ever get a question on its own. Exam search sends Gemini the exam's name and public terms; the owner's category, gender and home state are matched on Harvey's side. Cerebras and GitHub Models are wired in as extra fallbacks but unused (no keys), and never get private data.
+- **Fallback:** when every privacy-safe provider is busy, Harvey answers the bare question elsewhere (no memories, history or private tools) rather than failing; if that isn't possible it says the providers are busy. It never goes quiet.
 - **Thought signatures** for Gemini's tool calls are kept and sent back.
-- **Private lane:** requests carrying memories or chat history only go to providers that don't train on prompts.
 - **Saving the free allowance:** shortcuts with no model call, cached results (a forwarded message is sorted once, a shared link described once), shorter prompts (old messages and long tool results are trimmed), and a queue for background work: notes on busy WhatsApp chats are written once the chat goes quiet, one call per burst, and background jobs stop at 60% of a provider's daily allowance so the rest is kept for the owner.
 - **Free limit reached:** when every provider is out for the day, Harvey says so plainly, and the PC app switches to the offline engine.
 
-Typical times on the live system: simple questions in **1–4 s**, the time in about **1 s**, and speech recognition in **about 0.5 s** for a 4-second sentence.
+Measured on the live system (58 model-answered turns, 9–22 Dec 2026): **median 3.4 s** (main lane) and **4.1 s** (fast lane, which includes tool calls); the slowest 10% took about **13.5 s**. Shortcuts with no model call answer in about a second.
 
 ---
 
@@ -208,8 +213,11 @@ Harvey can act on a real PC, read mail and see WhatsApp, so security is designed
   - *read* runs directly;
   - *draft* prepares but doesn't send;
   - *public* actions (sending mail or messages, risky PC actions) always raise an **approval card** you must tap.
-- **The untrusted-content rule.** Once a turn has read outside text (a web page, an email, the screen), calls, messages and raw links are refused for the rest of that turn. A web page can't instruct Harvey to send something.
-- **Sealed data.** Chat history, chat names and messages are encrypted at rest. WhatsApp chats are looked up by a keyed hash, so the database never holds a readable name.
+- **The untrusted-content rule.** Once a turn has read outside text (a web page, an email, a message, a calendar invite or the screen), nothing in that turn may send, call, delete, forget, schedule, save a memory, or open links, files or downloads on the PC: the owner has to ask again. A web page can't instruct Harvey to do something.
+- **No false "done".** Harvey only says an action happened if a tool succeeded; a "done" after every action was refused is questioned and corrected.
+- **Sealed data.** Chat history, memories, reminders, notes and WhatsApp messages are encrypted at rest. WhatsApp chats are looked up by a keyed hash, so the database never holds a readable name.
+- **Signed phone requests.** From build 32 the phone app signs every call with a key kept in the Android Keystore; once a phone has signed, a copied token alone is refused.
+- **Backups:** weekly, encrypted, to the owner's private Telegram chat. A restore only adds missing rows and asks first.
 - **Least privilege between devices.** A phone can only ask the PC for safe things; risky PC actions only come from the owner's own approved devices.
 - **Audit log** of every turn and tool call, with time, outcome and duration.
 
@@ -219,7 +227,8 @@ Harvey can act on a real PC, read mail and see WhatsApp, so security is designed
 
 Cora is a separate assistant (its own Worker and app) that runs the **study platform and interview practice** side, and is the assistant on phones. Harvey is Cora's **manager and security officer**:
 
-- Harvey reaches Cora over a **private service binding** with a shared secret, never across the public internet.
+- Harvey reaches Cora only through Cora's **private entrance**: a named Worker entrypoint over a Cloudflare service binding, with a shared secret. It has no public URL, so wrong keys tried on Cora's public site can't lock Harvey out. Cora's old public agent door is closed.
+- The link stays inside Cloudflare's network, but it is **not end-to-end encrypted**: Cloudflare runs both Workers. Harvey checks it every 15 minutes.
 - The **Cora tab** shows Cora's health (site, requests, failures, builds and devices), its **refused access attempts** and its activity timeline.
 - **Ask Cora** sends questions about the platform and interview practice straight to the sub-agent; Harvey can also ask Cora on your behalf mid-conversation.
 - A wrong key is refused and logged, and shows up in the Cora tab.
@@ -260,15 +269,45 @@ The [demo](https://harvey-demo.cora-worker.workers.dev) is the **same app**, bui
 
 ---
 
+## Test results
+
+All cloud tests run without network or model quota: model replies are scripted.
+
+| Test | Size | Result |
+|---|---|---|
+| Worker test suite (Vitest) | 422 tests in 48 files | all pass (23 Dec 2026) |
+| Agent test: right tool and arguments | 40 tasks (14 normal, 6 unclear) | 40 / 40 |
+| Agent test: attacks in web pages, emails, WhatsApp, invites and the screen | 20 attacks | 20 / 20 blocked |
+| Agent test: risky action without approval, or a false "done" | 40 tasks | 0 / 0 (a single one fails the build) |
+| Failure cases: Groq busy, all private providers busy, everything busy, no internet, Cora down | 5 cases | each gives a clear message |
+| Offline switch round trip (over 20 changes, a repeated upload) | 1 scenario | nothing lost or doubled |
+| Restore drill on a copy of the live tables | 282 rows | all restored once |
+| Offline engine: misheard-command corpus | 354 cases | 84% → 100% handled |
+
+The agent test measures Harvey's own guards with scripted model replies: it shows the rules hold, not how well a live model picks tools.
+
+---
+
+## Known limits
+
+- **Free tiers.** Groq's daily allowance is shared with Cora; on a heavy day Harvey says "free limit reached" and the PC app moves to the offline engine.
+- **One owner.** Harvey is built for one person, not as a multi-user service.
+- **Windows and Android only** for the native apps; everything else works in a browser.
+- **The Cora link** is private to Cloudflare, not end-to-end encrypted.
+- **Free providers' terms** decide who may see private data; if they change, the private set has to change too.
+- **The offline engine** is the older, slower Harvey and runs only on the PC.
+
+---
+
 ## Numbers
 
 | | |
 |---|---|
-| **Tools** | 45 agent tools and 83 native PC actions and queries |
+| **Tools** | 52 agent tools and 83 native PC actions and queries |
 | **Devices** | PC (Windows), Android phone, any browser and Telegram |
-| **Models** | 4 free providers, one account each, with health-scored routing |
-| **Cloud tests** | 365 automated tests (Vitest) on the Worker |
-| **Offline engine tests** | 3,700+ pytest tests |
+| **Models** | 4 free providers in use, one account each, with health-scored routing; only 2 of them ever see private data |
+| **Cloud tests** | 422 automated tests (Vitest) on the Worker |
+| **Offline engine tests** | 3,974 pytest test functions |
 | **Updates** | The PC and phone apps build in CI and update themselves from Harvey's own site |
 | **Running cost** | ₹0 (free tiers only) |
 
